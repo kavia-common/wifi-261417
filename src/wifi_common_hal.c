@@ -894,6 +894,52 @@ INT parse_scan_results(char *buf, size_t len)
     return count;
 }
 
+/* example scan_results_buffer:
+ *  bssid / frequency / signal level / flags / ssid
+ *  b8:62:1f:e5:dd:5b       5200    -55     [WPA2-EAP-CCMP][ESS]    BCLMT-Wifi
+ */
+void log_top5_bssids(const char *scan_results_buffer)
+{
+    static const int BSSID_LEN = 17; // aa:bb:cc:dd:ee:ff = 17 characters
+    char *ptr, *delim_ptr, bssid[BSSID_LEN+1], bssid_split[128] = {0}, *str = bssid_split;
+
+    if (scan_results_buffer == NULL) return;
+
+    /* skip heading */
+    ptr = strstr(scan_results_buffer,"/ ssid");
+    if (ptr == NULL) return;
+    ptr += strlen("/ ssid");
+
+    for (int i = 0; i < 5 && ptr && ((delim_ptr = strchr(++ptr, '\t')) != NULL); ptr = strchr(ptr, '\n'))
+    {
+        if (delim_ptr - ptr != BSSID_LEN)
+            continue; // as we don't know exactly what we have here on this line
+
+        memcpy(bssid, ptr, BSSID_LEN);
+        bssid[BSSID_LEN] = '\0';
+
+        // strip ':' characters from bssid
+        char *pw = bssid; // write pointer
+        for (char *pr = bssid; *pr; pr++) // read pointer
+            if (*pr != ':')
+                *pw++ = *pr;
+        *pw = '\0';
+
+        if (strlen(bssid) == 12) // aabbccddeeff = 12 characters
+        {
+            if (i > 0) *str++ = ',';
+            *str++ = '0' + i;
+            *str++ = ':';
+            strcpy(str, bssid);
+            str += 12;
+            i++;
+        }
+    }
+
+    WIFI_LOG_INFO("bssid_split = %s\n", bssid_split);
+    telemetry_event_s("bssid_split", bssid_split);
+}
+
 INT wifi_getNeighboringWiFiDiagnosticResult(INT radioIndex, wifi_neighbor_ap_t **neighbor_ap_array, UINT *output_array_size) 
 {
     size_t return_len=sizeof(return_buf)-1;
@@ -933,6 +979,7 @@ INT wifi_getNeighboringWiFiDiagnosticResult(INT radioIndex, wifi_neighbor_ap_t *
     } //else {
     WIFI_LOG_INFO("Trying to read Scan results \n"); // Lets read scan_results even if it is timed out FIX:- Xi-6 Scan timeout
     wpaCtrlSendCmd("SCAN_RESULTS");
+    log_top5_bssids(return_buf);
     ap_count = parse_scan_results(return_buf, return_len);
     WIFI_LOG_INFO("Scan results contains %d BSSIDs. \n",ap_count);
     if (ap_count > 0) {

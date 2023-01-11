@@ -451,21 +451,22 @@ void* monitor_thread_task(void *param)
                     WIFI_LOG_INFO("Scan results received \n");
                     if (!bNoAutoScan)
                     {
+                        pthread_mutex_lock(&wpa_sup_lock);
+                        return_buf[0] = '\0';
+                        wpaCtrlSendCmd("SCAN_RESULTS");
+                        log_top5_bssids(return_buf);
                         if (*ssid_to_find)
                         {
-                            pthread_mutex_lock(&wpa_sup_lock);
-                            return_buf[0] = '\0';
-                            wpaCtrlSendCmd("SCAN_RESULTS");
                             WIFI_LOG_INFO("Buffer Length = %lu \n",strlen(return_buf));
                             ap_count = parse_scan_results (return_buf, strlen (return_buf));
                             if (!find_ssid_in_scan_results (ssid_to_find))
                                 WIFI_LOG_ERROR("SSID [%s] not found in scan results\n", ssid_to_find);
-                            pthread_mutex_unlock(&wpa_sup_lock);
                         }
                         else
                         {
                             WIFI_LOG_ERROR("no SSID to find\n");
                         }
+                        pthread_mutex_unlock(&wpa_sup_lock);
                     }
                     else
                     {
@@ -1229,6 +1230,7 @@ void* start_wifi_wps_connection(void *param)
         memset(tmpBuff,0,RETURN_BUF_LENGTH);
         pthread_mutex_lock(&wpa_sup_lock);
         wpaCtrlSendCmd("SCAN_RESULTS");
+        log_top5_bssids(return_buf);
         strncpy(tmpBuff,return_buf,sizeof(tmpBuff));
         pthread_mutex_unlock(&wpa_sup_lock);
         cur_scan_state = WIFI_HAL_WPA_SUP_SCAN_STATE_IDLE;
@@ -2189,6 +2191,7 @@ int get_wifi_self_steer_matching_bss_list(const char* ssid_to_find,wifi_neighbor
     memset(tmpBuff,0,sizeof(tmpBuff));
     pthread_mutex_lock(&wpa_sup_lock);
     wpaCtrlSendCmd("SCAN_RESULTS");
+    log_top5_bssids(return_buf);
     strncpy(tmpBuff,return_buf,sizeof(tmpBuff));
 
     // Parse scan result, So that global ap_list will be updated with new scan results
