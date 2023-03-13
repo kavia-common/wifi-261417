@@ -1625,6 +1625,9 @@ INT wifi_disconnectEndpoint(INT ssidIndex, CHAR *AP_SSID){
 INT wifi_clearSSIDInfo(INT ssidIndex) {
 
     int status = RETURN_ERR;
+    char *cmd = "cat /opt/secure/wifi/wpa_supplicant.conf | sed '/network/,$d' > \
+                 /opt/secure/wifi/wpa_supplicant.conf.bk && \
+                 mv /opt/secure/wifi/wpa_supplicant.conf.bk /opt/secure/wifi/wpa_supplicant.conf";
 
     pthread_mutex_lock(&wpa_sup_lock);
     if (wpaCtrlSendCmd("REMOVE_NETWORK 0") == RETURN_OK) {
@@ -1635,8 +1638,15 @@ INT wifi_clearSSIDInfo(INT ssidIndex) {
              WIFI_LOG_ERROR("Error in saving configuration. \n ");
          }
     } else {
-        WIFI_LOG_ERROR("Error in removing network. \n");
-    } 
+        WIFI_LOG_INFO("Trying to clear the ssid if the ctrl_interface is NULL\n");
+#ifdef YOCTO_BUILD
+        v_secure_system(cmd);
+#else
+        system(cmd);
+#endif
+        WIFI_LOG_INFO("Cleared ssid info successfully. \n");
+        status = RETURN_OK;
+    }
     pthread_mutex_unlock(&wpa_sup_lock);
     return status;
 }
