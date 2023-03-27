@@ -1515,7 +1515,7 @@ INT wifi_lastConnected_Endpoint(wifi_pairedSSIDInfo_t *pairedSSIDInfo){
     {
         strcpy(pairedSSIDInfo->ap_ssid, ssid);
         strcpy(pairedSSIDInfo->ap_bssid, bssid);
-        strcpy(pairedSSIDInfo->ap_security, security);
+        strncpy(pairedSSIDInfo->ap_security, security,sizeof(pairedSSIDInfo->ap_security));
         strcpy(pairedSSIDInfo->ap_passphrase,passphrase);
         strcpy(pairedSSIDInfo->ap_wep_key,wep_key);
         return RETURN_OK;
@@ -1526,6 +1526,19 @@ INT wifi_lastConnected_Endpoint(wifi_pairedSSIDInfo_t *pairedSSIDInfo){
         WIFI_LOG_ERROR("Failed to open wpa_supplicant.conf\n");
         return RETURN_ERR;
     }
+    pthread_mutex_lock(&wpa_sup_lock);
+    int returnStatus = wpaCtrlSendCmd("STATUS");
+    if (returnStatus != 0)
+      WIFI_LOG_ERROR("%s:supplicant STATUS failed error=[%d]\n", __FUNCTION__, returnStatus);
+    else{
+      const char* security_mode = getValue(return_buf, "key_mgmt");//Get security_mode from supplicant STATUS
+      WIFI_LOG_DEBUG("%s: From supplicant STATUS, obtained security_mode=[%s]\n", __FUNCTION__, security_mode);
+      if (security_mode != NULL){
+        strncpy(pairedSSIDInfo->ap_security,security_mode,sizeof(pairedSSIDInfo->ap_security));
+        strncpy(security,security_mode,sizeof(security));
+      }
+    }
+    pthread_mutex_unlock(&wpa_sup_lock);
     while (fgets(buf, sizeof(buf), f) != NULL)
     {
         tokenKey=strtok_r(buf,"\"=", &saveptr);
@@ -1549,11 +1562,13 @@ INT wifi_lastConnected_Endpoint(wifi_pairedSSIDInfo_t *pairedSSIDInfo){
             strcpy(pairedSSIDInfo->ap_bssid,tokenValue);
             strcpy(bssid,tokenValue);
         }
-        else if((tokenValue != NULL) && (strcasecmp(tokenKey,"key_mgmt") == 0))
+        //if pairedSSIDInfo->ap_security is still NULL, then get the security from conf file
+        else if((pairedSSIDInfo->ap_security[0] == '\0') && (tokenValue != NULL) && (strcasecmp(tokenKey,"key_mgmt") == 0))
         {
             trimSpace(tokenValue);
-            strcpy(pairedSSIDInfo->ap_security,tokenValue);
-            strcpy(security,tokenValue);
+            WIFI_LOG_DEBUG("%s: Getting security from conf file, tokenValue=[%s]\n", __FUNCTION__,tokenValue);
+            strncpy(pairedSSIDInfo->ap_security,tokenValue,sizeof(pairedSSIDInfo->ap_security));
+            strncpy(security,tokenValue,sizeof(security));
         }
         else if((tokenValue != NULL) && (strstr(tokenKey,"wep_key") != 0))
         {
