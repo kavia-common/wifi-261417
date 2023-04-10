@@ -955,7 +955,8 @@ INT wifi_getNeighboringWiFiDiagnosticResult(INT radioIndex, wifi_neighbor_ap_t *
         wpaCtrlSendCmd("BSS_FLUSH 0");
         wpaCtrlSendCmd("SCAN");
         if (strstr(return_buf, "FAIL-BUSY") != NULL) {
-            WIFI_LOG_ERROR("Scan command returned %s .. waiting \n", return_buf);            
+            WIFI_LOG_ERROR("Scan command returned %s flushing state and retrying…\n", return_buf);
+            wpaCtrlSendCmd("FLUSH");
             wpaCtrlSendCmd("BSS_FLUSH 0");
             wifi_usleep(1000000);
             wpaCtrlSendCmd("SCAN");
