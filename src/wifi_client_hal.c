@@ -1342,7 +1342,7 @@ INT wifi_connectEndpoint(INT ssidIndex, CHAR *AP_SSID, wifiSecurityMode_t AP_sec
          WIFI_LOG_INFO("Security mode is PSK\n");
       }
       /* Key Management */
-      sprintf(cmd_buf, "SET_NETWORK 0 key_mgmt WPA-PSK SAE");
+      sprintf(cmd_buf, "SET_NETWORK 0 key_mgmt WPA-PSK WPA-PSK-SHA256 SAE");
       wpaCtrlSendCmd(cmd_buf);
 
 #ifdef RDKC
