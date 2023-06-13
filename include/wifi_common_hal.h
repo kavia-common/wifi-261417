@@ -1640,5 +1640,18 @@ INT wifi_getNeighboringWiFiDiagnosticResult(INT radioIndex, wifi_neighbor_ap_t *
 INT wifi_getSpecificSSIDInfo(const char* SSID, WIFI_HAL_FREQ_BAND band, wifi_neighbor_ap_t **filtered_ap_array, UINT *output_array_size);
 INT wifi_setRadioScanningFreqList(INT radioIndex, const CHAR *freqList);
 INT wifi_getDualBandSupport();
+
+/**
+ * @brief Wait for scan results.
+ *
+ * Wait for scan results if scan is in progress,
+ * otherwise start a scan, complete the scan and wait for scan results
+ *
+ * @return The status of the operation.
+ * @retval RETURN_OK if successful.
+ * @retval RETURN_ERR if any error is detected.
+ *
+ */
+INT wifi_waitForScanResults(void);
 /** @} */
 #endif
