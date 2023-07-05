@@ -845,3 +845,6 @@ INT wifi_setRadioScanningFreqList(INT radioIndex, const CHAR *freqList) {
     API_NOT_IMPLEMENTED;
 }
 
+INT wifi_waitForScanResults(void) {
+    API_NOT_IMPLEMENTED;
+}
